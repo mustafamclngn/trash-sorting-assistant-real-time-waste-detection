@@ -4,3 +4,4 @@ opencv-python
 pyyaml
 numpy
 roboflow
+git+https://github.com/ultralytics/CLIP.git

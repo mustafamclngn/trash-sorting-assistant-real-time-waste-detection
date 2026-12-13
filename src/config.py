@@ -35,3 +35,10 @@ SMOOTHING_FRAMES = 8  # vote over last 8 frames
 PERSON_MODEL = "yolo11n.pt"
 PERSON_IOU = 0.4
 SORTING_ZONE = (0.25, 0.15, 0.75, 0.90)  # left, top, right, bottom
+
+# zero-shot helper for food, since the dataset only has stock photos of fruit
+FOOD_MODEL = "yolov8s-worldv2.pt"
+FOOD_WORDS = ["vegetable", "fruit", "cucumber", "ginger", "garlic", "onion", "chili pepper",
+              "bell pepper", "tomato", "carrot", "potato", "banana peel", "fruit peel",
+              "food scraps", "leftover food", "eggshell", "leaves"]
+FOOD_CONFIDENCE = 0.20
