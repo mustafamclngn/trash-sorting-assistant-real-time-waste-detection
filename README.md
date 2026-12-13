@@ -13,7 +13,9 @@ Dataset, and map their 24 material classes to the three bins. A COCO-pretrained 
 images on a laptop GPU. On the 605-image test split the fine-tuned model reaches mAP@0.5 = 0.519, compared with
 0.134 for the same model without fine-tuning; Ultralytics' evaluation gives mAP@0.5 = 0.504 and
 mAP@0.5:0.95 = 0.322. Testing with a webcam showed that the model labels people and objects in the room as
-recyclable, so the demo adds a person filter and a central sorting zone, and runs at about 22 frames per second.
+recyclable, so the demo adds a person filter and a central sorting zone. The model also missed real vegetable scraps,
+because the dataset's biodegradable images are stock photos of whole fruit, so the demo adds a zero-shot YOLO-World
+helper for food. The demo runs at about 9 to 23 frames per second.
 *(Final results sentence to be updated.)*
 
 ## Table of Contents
@@ -51,9 +53,9 @@ tells the user which bin each item belongs to, aimed at households and schools.
 - Compare the fine-tuned model with a baseline: the same model without fine-tuning.
 - Run in real time on a standard laptop webcam with a live bin recommendation.
 
-![Dataset Sample](images/dataset_sample.jpg)
-*Training batch with bin labels (0 = recyclable, 1 = biodegradable, 2 = residual). Images from TACO [3] and the
-Mendeley Trash Detection Dataset [4].*
+![Demo examples](images/demo_examples.jpg)
+*Live webcam results: vegetable scraps → biodegradable, plastic bottle → recyclable, coffee sachet and plastic
+wrapper → residual.*
 
 ## Related Work
 - **Object detection.** YOLO treats detection as a single regression pass over the image and runs in real time [1].
@@ -63,6 +65,8 @@ Mendeley Trash Detection Dataset [4].*
   on Mendeley Data [4] adds bounding boxes for biodegradable waste and household recyclables.
 - **Transfer learning.** Features learned on a large dataset such as COCO [5] transfer to new tasks with limited
   data [6], which makes fine-tuning possible with a few thousand images.
+- **Open-vocabulary detection.** YOLO-World detects objects named by text prompts without training on them [9]. We
+  use it only in the demo as a helper for food waste.
 - **Gap.** Existing waste datasets and models predict the material (plastic, metal, paper) or one object per photo.
   This project predicts the decision a household actually makes, which bin, following RA 9003 [7], combines two
   datasets to cover the bins, and adds rules that make the detector usable on a live webcam with a person in view.
@@ -81,18 +85,26 @@ Mendeley Trash Detection Dataset [4].*
   residual 7,059 / 2,374 / 190.
 - **Preprocessing:** labels rewritten from material classes to bin ids (`src/prepare_data.py`); images resized to
   640x640 by YOLO.
+
+![Dataset Sample](images/dataset_sample.jpg)
+*Training batch with bin labels (0 = recyclable, 1 = biodegradable, 2 = residual). Images from TACO [3] and the
+Mendeley Trash Detection Dataset [4].*
 - **Augmentation (Ultralytics defaults):** mosaic (turned off for the last 10 epochs), HSV color jitter (hue 0.015,
   saturation 0.7, value 0.4), translation 0.1, scale 0.5, horizontal flip 0.5.
 
 ### Architecture
 *(Architecture diagram to be updated.)*
-- **Pipeline:** webcam frame → YOLO11s (bins) and YOLO11n (people) → filters (box size, person overlap, sorting
+- **Pipeline:** webcam frame → YOLO11s (bins), YOLO-World (food) and YOLO11n (people) → filters (box size, person overlap, sorting
   zone) → biggest remaining box → confidence-weighted vote over the last 8 frames → bin and tip shown on screen.
 - **Detector:** YOLO11s [2] (9.4 M parameters), COCO-pretrained, all layers fine-tuned.
 - **Head:** YOLO11 detection head with 3 classes (the bins) instead of COCO's 80.
 - **Demo rules (`src/demo.py`):** boxes larger than 60% of the frame are ignored; boxes overlapping a person found
   by a COCO-pretrained YOLO11n with IoU above 0.4 are removed; only items at least 70% inside a central sorting zone
   are sorted; the answer is a confidence-weighted vote over 8 frames.
+- **Food helper (demo only):** a pretrained YOLO-World model (`yolov8s-worldv2`) [9] is given food words such as
+  cucumber, ginger, garlic, chili pepper, fruit peel and food scraps (`FOOD_WORDS` in `src/config.py`). Anything it
+  finds with confidence 0.20 or more is labeled biodegradable, and it wins over a trash box on the same object
+  (IoU above 0.5). It is not trained and is not part of the evaluation. `--no-food` turns it off.
 - **Baseline:** the same YOLO11s with COCO weights and no fine-tuning, with its waste-like classes (bottle, cup,
   banana, ...) mapped to bins so it can be scored the same way.
 
@@ -137,7 +149,8 @@ Fine-tuned model, Ultralytics evaluation:
 | Residual | 0.650 | 0.421 | 0.434 | 0.313 |
 | **All** | 0.680 | 0.453 | **0.504** | 0.322 |
 
-Inference: 6.3 ms per image on the RTX 3060; the live demo with both models runs at about 22 frames per second.
+Inference: 6.3 ms per image on the RTX 3060. The live demo runs at about 9 to 23 frames per second with the food
+helper on. All metrics above are for the fine-tuned YOLO11s alone; the YOLO-World food helper is not included.
 The two evaluations differ slightly (0.519 vs 0.504) because they match predictions to boxes in slightly different
 ways; the baseline comparison uses the same function for both models.
 
@@ -146,7 +159,7 @@ ways; the baseline comparison uses the same function for both models.
 ![Test Predictions](images/test_predictions.jpg)
 
 ### Demo
-*(Demo screenshots and video to be updated.)*
+See the screenshots under [Objectives](#objectives). *(Demo video to be updated.)*
 
 ## Discussion
 - **Strengths:**
@@ -160,6 +173,9 @@ ways; the baseline comparison uses the same function for both models.
   - Residual waste has the fewest examples (190 test boxes) and comes only from TACO's outdoor litter photos, so
     local snack wrappers and sachets held up to a webcam are rarely detected.
   - No special waste data, so the model has 3 bins instead of RA 9003's 4.
+  - The biodegradable training images are close-up stock photos of whole fruit and vegetables on white backgrounds,
+    not real food waste. The fine-tuned model scored 0.00 on real vegetable scraps on the webcam, so the demo relies
+    on the YOLO-World helper for this bin.
   - The training data has no images of people or rooms without trash; without the demo rules the model labels a
     person close to the camera, or a picture on the wall, as recyclable.
   - Training curves were still improving at epoch 40, so the model may not have fully converged.
@@ -197,7 +213,8 @@ Future directions:\
    - `python src/prepare_data.py`, `python src/train.py`, `python src/evaluate.py`
 
 **requirements.txt:**
-ultralytics, opencv-python, pyyaml, numpy, roboflow (plus PyTorch with CUDA, installed separately)
+ultralytics, opencv-python, pyyaml, numpy, roboflow, CLIP (for the YOLO-World food helper; the first demo run
+downloads its weights) plus PyTorch with CUDA, installed separately
 
 **Repository layout:**
 ```
@@ -214,4 +231,5 @@ images/  figures for this README
 [5] T.-Y. Lin et al., "Microsoft COCO: Common objects in context," in *Proc. ECCV*, 2014.  
 [6] J. Yosinski, J. Clune, Y. Bengio, and H. Lipson, "How transferable are features in deep neural networks?" in *Proc. NeurIPS*, 2014.  
 [7] Republic Act No. 9003, Ecological Solid Waste Management Act of 2000, Philippines.  
-[8] M. Yang and G. Thung, "Classification of trash for recyclability status," CS229 Project Report, Stanford University, 2016.
+[8] M. Yang and G. Thung, "Classification of trash for recyclability status," CS229 Project Report, Stanford University, 2016.  
+[9] T. Cheng, L. Song, Y. Ge, W. Liu, X. Wang, and Y. Shan, "YOLO-World: Real-time open-vocabulary object detection," in *Proc. CVPR*, 2024.
