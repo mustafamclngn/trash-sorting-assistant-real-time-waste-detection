@@ -1,7 +1,7 @@
 # CSC173 Deep Computer Vision Project Progress Report
 
-**Student:** Muhammad Mustafa M. Macalangan, 2023-0971
-**Date:** 12/13/26
+**Student:** Muhammad Mustafa M. Macalangan, 2023-0971\
+**Date:** 12/13/26\
 **Repository:** https://github.com/mustafamclngn/trash-sorting-assistant-real-time-waste-detection
 
 ## 📊 Current Status
