@@ -159,7 +159,7 @@ ways; the baseline comparison uses the same function for both models.
 ![Test Predictions](images/test_predictions.jpg)
 
 ### Demo
-See the screenshots under [Objectives](#objectives). *(Demo video to be updated.)*
+Demo video: [CSC173_Macalangan_Final.mp4](demo/CSC173_Macalangan_Final.mp4)
 
 ## Discussion
 - **Strengths:**
