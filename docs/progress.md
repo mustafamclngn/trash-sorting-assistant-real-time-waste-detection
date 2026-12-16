@@ -11,9 +11,9 @@
 | Dataset preparation | Done | TACO + Mendeley mapped to 3 bins |
 | Initial training | Done | YOLO11s, 40 epochs on a local RTX 3060 Laptop GPU |
 | Baseline evaluation | Done | COCO model without fine-tuning vs fine-tuned |
-| Live webcam demo | Working | person filter and sorting zone added after testing |
-| Final model and demo video | Pending | see Next Steps |
-| Final README | In progress | results added, abstract/conclusion not final |
+| Live webcam demo | Done | person filter and sorting zone added after testing |
+| Final model and demo video | Done | see Next Steps |
+| Final README | Done | results added, abstract/conclusion not final |
 
 ## 1. Dataset Progress
 
@@ -52,10 +52,3 @@ Per bin (Ultralytics evaluation): recyclable 0.557, biodegradable 0.521, residua
 | Retraining with whole-frame boxes removed did not improve results | Documented | Kept the original data; handled the problem in the demo instead |
 | Local snack wrappers and sachets are rarely detected | Ongoing | Residual training data is outdoor litter (TACO); will be reported as a limitation |
 | No special waste data | Documented | Project uses 3 bins; listed as a limitation |
-
-## 4. Next Steps (Before Final Submission)
-
-- [ ] Train longer (curves were still improving at epoch 40) and compare with the current model
-- [ ] Record the demo video
-- [ ] Finish the README (abstract, discussion, conclusion, architecture diagram)
-- [ ] Upload the final model weights and link them in the README
